@@ -4,19 +4,20 @@ use crate::{scene::Scene, vertex};
 
 pub struct SceneRenderer {
     render_pipeline: wgpu::RenderPipeline,
-    texture_bind_group_layout: wgpu::BindGroupLayout,
+    textured_object_bind_group_layout: wgpu::BindGroupLayout,
     camera_bind_group_layout: wgpu::BindGroupLayout,
 }
 
 impl SceneRenderer {
     pub fn new(device: &wgpu::Device, target_format: wgpu::TextureFormat) -> Self {
-        let texture_bind_group_layout = Self::create_texture_bind_group_layout(device);
+        let textured_object_bind_group_layout =
+            Self::create_textured_object_bind_group_layout(device);
         let camera_bind_group_layout = Self::create_camera_bind_group_layout(device);
         let render_pipeline_layout =
             device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
                 label: Some("render pipeline layout"),
                 bind_group_layouts: &[
-                    Some(&texture_bind_group_layout),
+                    Some(&textured_object_bind_group_layout),
                     Some(&camera_bind_group_layout),
                 ],
                 immediate_size: 0,
@@ -27,22 +28,22 @@ impl SceneRenderer {
 
         Self {
             render_pipeline,
-            texture_bind_group_layout,
+            textured_object_bind_group_layout,
             camera_bind_group_layout,
         }
     }
 
-    pub fn get_texture_bind_group_layout(&self) -> &wgpu::BindGroupLayout {
-        &self.texture_bind_group_layout
+    pub fn get_textured_object_bind_group_layout(&self) -> &wgpu::BindGroupLayout {
+        &self.textured_object_bind_group_layout
     }
 
     pub fn get_camera_bind_group_layout(&self) -> &wgpu::BindGroupLayout {
         &self.camera_bind_group_layout
     }
 
-    fn create_texture_bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
+    fn create_textured_object_bind_group_layout(device: &wgpu::Device) -> wgpu::BindGroupLayout {
         device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-            label: Some("texture bind group layout"),
+            label: Some("textured object bind group layout"),
             entries: &[
                 wgpu::BindGroupLayoutEntry {
                     binding: 0,
@@ -58,6 +59,16 @@ impl SceneRenderer {
                     binding: 1,
                     visibility: wgpu::ShaderStages::FRAGMENT,
                     ty: wgpu::BindingType::Sampler(wgpu::SamplerBindingType::Filtering),
+                    count: None,
+                },
+                wgpu::BindGroupLayoutEntry {
+                    binding: 2,
+                    visibility: wgpu::ShaderStages::VERTEX,
+                    ty: wgpu::BindingType::Buffer {
+                        ty: wgpu::BufferBindingType::Uniform,
+                        has_dynamic_offset: false,
+                        min_binding_size: None,
+                    },
                     count: None,
                 },
             ],

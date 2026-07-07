@@ -22,6 +22,7 @@ impl<'window> ApplicationHandler for App<'window> {
                 .expect("fail to create the window.");
             let window = Arc::new(window);
             let wgpu_ctx = WgpuCtx::new(Arc::clone(&window));
+            window.request_redraw();
             self.wgpu_ctx = Some(wgpu_ctx);
             self.window = Some(window);
         }
@@ -48,7 +49,7 @@ impl<'window> ApplicationHandler for App<'window> {
                 if let Some(wgpu_ctx) = self.wgpu_ctx.as_mut() {
                     wgpu_ctx.draw();
                 }
-                request_redraw = false;
+                request_redraw = true;
             }
             WindowEvent::Resized(new_size) => {
                 if let Some(wgpu_ctx) = self.wgpu_ctx.as_mut() {

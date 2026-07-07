@@ -1,3 +1,4 @@
+use crate::animation::Animation;
 use crate::texture::TexturedObject;
 use crate::vertex::Vertex;
 
@@ -14,6 +15,7 @@ impl RenderObject {
         indices: &[u16],
         image: &image::DynamicImage,
         label: Option<&str>,
+        animation: Animation,
     ) -> anyhow::Result<Self> {
         Ok(Self::Textured(TexturedObject::from_image(
             device,
@@ -23,7 +25,14 @@ impl RenderObject {
             indices,
             image,
             label,
+            animation,
         )?))
+    }
+
+    pub fn update(&mut self, queue: &wgpu::Queue, delta_time: f32) {
+        match self {
+            RenderObject::Textured(object) => object.update(queue, delta_time),
+        }
     }
 
     pub fn draw<'pass>(&'pass self, render_pass: &mut wgpu::RenderPass<'pass>) {

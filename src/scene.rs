@@ -1,4 +1,5 @@
 use crate::{
+    animation::Animation,
     camera::{Camera, CameraBinding, CameraController},
     render_object::RenderObject,
     vertex::{INDEX_LIST, VERTEX_LIST},
@@ -41,6 +42,7 @@ impl Scene {
             INDEX_LIST,
             &image,
             Some("tree image texture"),
+            Animation::rotate_z(1.0),
         )
         .expect("fail to create textured object");
 
@@ -57,10 +59,14 @@ impl Scene {
         &self.objects
     }
 
-    pub fn update(&mut self, queue: &wgpu::Queue) {
+    pub fn update(&mut self, queue: &wgpu::Queue, delta_time: f32) {
         self.camera_controller
             .update_camera(&mut self.camera_binding.camera);
         self.camera_binding.update(queue);
+
+        for object in &mut self.objects {
+            object.update(queue, delta_time);
+        }
     }
 
     pub fn process_window_event(&mut self, event: &WindowEvent) -> bool {

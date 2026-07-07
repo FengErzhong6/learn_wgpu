@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{sync::Arc, time::Instant};
 
 use crate::{scene::Scene, scene_renderer::SceneRenderer};
 use winit::event::WindowEvent;
@@ -11,6 +11,7 @@ pub struct WgpuCtx<'window> {
     queue: wgpu::Queue,
     scene_renderer: SceneRenderer,
     scene: Scene,
+    last_frame_time: Instant,
 }
 
 impl<'window> WgpuCtx<'window> {
@@ -56,7 +57,7 @@ impl<'window> WgpuCtx<'window> {
         let scene = Scene::demo_textured_pentagon(
             &device,
             &queue,
-            scene_renderer.get_texture_bind_group_layout(),
+            scene_renderer.get_textured_object_bind_group_layout(),
             scene_renderer.get_camera_bind_group_layout(),
             &surface_config,
         );
@@ -68,6 +69,7 @@ impl<'window> WgpuCtx<'window> {
             queue,
             scene_renderer,
             scene,
+            last_frame_time: Instant::now(),
         }
     }
 
@@ -76,7 +78,11 @@ impl<'window> WgpuCtx<'window> {
     }
 
     pub fn draw(&mut self) {
-        self.scene.update(&self.queue);
+        let now = Instant::now();
+        let delta_time = now.duration_since(self.last_frame_time).as_secs_f32();
+        self.last_frame_time = now;
+
+        self.scene.update(&self.queue, delta_time);
 
         let surface_texture = match self.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(surface_texture)
