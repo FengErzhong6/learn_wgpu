@@ -8,16 +8,21 @@ struct VertexOutput{
     @location(0) texture_coords: vec2<f32>,
 }
 
-@vertex
-fn vs_main(model: VertexInput) -> VertexOutput{
-    var vertex_output: VertexOutput;
-    vertex_output.pos = vec4<f32>(model.position, 1.0);
-    vertex_output.texture_coords = model.texture_coords;
-    return vertex_output;
+struct CameraUniform{
+    view_proj: mat4x4<f32>,
 }
 
 @group(0) @binding(0) var my_texture: texture_2d<f32>;
 @group(0) @binding(1) var my_sampler: sampler;
+@group(1) @binding(0) var<uniform> camera: CameraUniform;
+
+@vertex
+fn vs_main(model: VertexInput) -> VertexOutput{
+    var vertex_output: VertexOutput;
+    vertex_output.pos = camera.view_proj * vec4<f32>(model.position, 1.0);
+    vertex_output.texture_coords = model.texture_coords;
+    return vertex_output;
+}
 
 @fragment
 fn fs_main(data: VertexOutput) -> @location(0) vec4<f32>{

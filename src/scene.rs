@@ -1,0 +1,77 @@
+use crate::{
+    camera::{Camera, CameraBinding, CameraController},
+    render_object::RenderObject,
+    vertex::{INDEX_LIST, VERTEX_LIST},
+};
+use winit::event::WindowEvent;
+
+pub struct Scene {
+    objects: Vec<RenderObject>,
+    camera_binding: CameraBinding,
+    camera_controller: CameraController,
+}
+
+impl Scene {
+    pub fn new(
+        objects: Vec<RenderObject>,
+        camera_binding: CameraBinding,
+        camera_controller: CameraController,
+    ) -> Self {
+        Self {
+            objects,
+            camera_binding,
+            camera_controller,
+        }
+    }
+
+    pub fn demo_textured_pentagon(
+        device: &wgpu::Device,
+        queue: &wgpu::Queue,
+        texture_bind_group_layout: &wgpu::BindGroupLayout,
+        camera_bind_group_layout: &wgpu::BindGroupLayout,
+        config: &wgpu::SurfaceConfiguration,
+    ) -> Self {
+        let image =
+            image::load_from_memory(include_bytes!("../img/tree.png")).expect("fail to load image");
+        let object = RenderObject::textured_from_image(
+            device,
+            queue,
+            texture_bind_group_layout,
+            VERTEX_LIST,
+            INDEX_LIST,
+            &image,
+            Some("tree image texture"),
+        )
+        .expect("fail to create textured object");
+
+        let camera = Camera::default_from_surface(config);
+
+        Self::new(
+            vec![object],
+            CameraBinding::new(device, camera_bind_group_layout, camera),
+            CameraController::default(),
+        )
+    }
+
+    pub fn objects(&self) -> &[RenderObject] {
+        &self.objects
+    }
+
+    pub fn update(&mut self, queue: &wgpu::Queue) {
+        self.camera_controller
+            .update_camera(&mut self.camera_binding.camera);
+        self.camera_binding.update(queue);
+    }
+
+    pub fn process_window_event(&mut self, event: &WindowEvent) -> bool {
+        self.camera_controller.process_window_event(event)
+    }
+
+    pub fn resize(&mut self, width: u32, height: u32) {
+        self.camera_binding.camera.aspect = width.max(1) as f32 / height.max(1) as f32;
+    }
+
+    pub fn camera_binding(&self) -> &CameraBinding {
+        &self.camera_binding
+    }
+}
