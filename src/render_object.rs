@@ -1,4 +1,5 @@
 use crate::animation::Animation;
+use crate::instance::Instance;
 use crate::texture::TexturedObject;
 use crate::vertex::Vertex;
 
@@ -16,6 +17,7 @@ impl RenderObject {
         image: &image::DynamicImage,
         label: Option<&str>,
         animation: Animation,
+        instances: Vec<Instance>,
     ) -> anyhow::Result<Self> {
         Ok(Self::Textured(TexturedObject::from_image(
             device,
@@ -26,6 +28,7 @@ impl RenderObject {
             image,
             label,
             animation,
+            instances,
         )?))
     }
 

@@ -1,10 +1,13 @@
 use crate::{
     animation::Animation,
     camera::{Camera, CameraBinding, CameraController},
+    instance::Instance,
     render_object::RenderObject,
     vertex::{INDEX_LIST, VERTEX_LIST},
 };
 use winit::event::WindowEvent;
+
+const NUM_INSTANCES_PER_ROW: u32 = 10;
 
 pub struct Scene {
     objects: Vec<RenderObject>,
@@ -34,6 +37,7 @@ impl Scene {
     ) -> Self {
         let image =
             image::load_from_memory(include_bytes!("../img/tree.png")).expect("fail to load image");
+        let instances = Self::create_demo_instances();
         let object = RenderObject::textured_from_image(
             device,
             queue,
@@ -43,6 +47,7 @@ impl Scene {
             &image,
             Some("tree image texture"),
             Animation::rotate_z(1.0),
+            instances,
         )
         .expect("fail to create textured object");
 
@@ -53,6 +58,32 @@ impl Scene {
             CameraBinding::new(device, camera_bind_group_layout, camera),
             CameraController::default(),
         )
+    }
+
+    fn create_demo_instances() -> Vec<Instance> {
+        let instance_displacement = glam::Vec3::new(
+            NUM_INSTANCES_PER_ROW as f32 * 0.5,
+            0.0,
+            NUM_INSTANCES_PER_ROW as f32 * 0.5,
+        );
+
+        (0..NUM_INSTANCES_PER_ROW)
+            .flat_map(|z| {
+                (0..NUM_INSTANCES_PER_ROW).map(move |x| {
+                    let position = glam::Vec3::new(x as f32, 0.0, z as f32) - instance_displacement;
+                    let rotation = if position.length().abs() <= f32::EPSILON {
+                        glam::Quat::IDENTITY
+                    } else {
+                        glam::Quat::from_axis_angle(
+                            position.normalize(),
+                            std::f32::consts::FRAC_PI_4,
+                        )
+                    };
+
+                    Instance { position, rotation }
+                })
+            })
+            .collect()
     }
 
     pub fn objects(&self) -> &[RenderObject] {

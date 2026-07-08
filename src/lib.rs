@@ -1,6 +1,8 @@
 pub mod animation;
 pub mod app;
 pub mod camera;
+pub mod depth_target;
+pub mod instance;
 pub mod render_object;
 pub mod scene;
 pub mod scene_renderer;

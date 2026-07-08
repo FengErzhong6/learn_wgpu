@@ -1,6 +1,6 @@
 use std::{sync::Arc, time::Instant};
 
-use crate::{scene::Scene, scene_renderer::SceneRenderer};
+use crate::{depth_target::DepthTarget, scene::Scene, scene_renderer::SceneRenderer};
 use winit::event::WindowEvent;
 use winit::window::Window;
 
@@ -9,6 +9,7 @@ pub struct WgpuCtx<'window> {
     surface_config: wgpu::SurfaceConfiguration,
     device: wgpu::Device,
     queue: wgpu::Queue,
+    depth_target: DepthTarget,
     scene_renderer: SceneRenderer,
     scene: Scene,
     last_frame_time: Instant,
@@ -53,6 +54,7 @@ impl<'window> WgpuCtx<'window> {
             .expect("surface is not supported by the adapter");
         surface.configure(&device, &surface_config);
 
+        let depth_target = DepthTarget::new(&device, &surface_config);
         let scene_renderer = SceneRenderer::new(&device, surface_config.format);
         let scene = Scene::demo_textured_pentagon(
             &device,
@@ -67,6 +69,7 @@ impl<'window> WgpuCtx<'window> {
             surface_config,
             device,
             queue,
+            depth_target,
             scene_renderer,
             scene,
             last_frame_time: Instant::now(),
@@ -123,7 +126,14 @@ impl<'window> WgpuCtx<'window> {
             let mut render_pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("main render pass"),
                 color_attachments: &color_attachments,
-                depth_stencil_attachment: None,
+                depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                    view: self.depth_target.view(),
+                    depth_ops: Some(wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(1.0),
+                        store: wgpu::StoreOp::Store,
+                    }),
+                    stencil_ops: None,
+                }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
                 multiview_mask: None,
@@ -140,6 +150,7 @@ impl<'window> WgpuCtx<'window> {
         self.surface_config.width = new_size.width.max(1);
         self.surface_config.height = new_size.height.max(1);
         self.surface.configure(&self.device, &self.surface_config);
+        self.depth_target = DepthTarget::new(&self.device, &self.surface_config);
         self.scene
             .resize(self.surface_config.width, self.surface_config.height);
     }

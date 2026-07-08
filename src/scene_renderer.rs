@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use crate::{scene::Scene, vertex};
+use crate::{depth_target::DepthTarget, instance::InstanceRaw, scene::Scene, vertex};
 
 pub struct SceneRenderer {
     render_pipeline: wgpu::RenderPipeline,
@@ -107,7 +107,10 @@ impl SceneRenderer {
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some("vs_main"),
-                buffers: &[vertex::create_vertex_buffer_layout()],
+                buffers: &[
+                    vertex::create_vertex_buffer_layout(),
+                    InstanceRaw::create_instanceraw_buffer_layout(),
+                ],
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
             },
             primitive: wgpu::PrimitiveState {
@@ -120,7 +123,13 @@ impl SceneRenderer {
                 compilation_options: wgpu::PipelineCompilationOptions::default(),
                 targets: &[Some(target_format.into())],
             }),
-            depth_stencil: None,
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: DepthTarget::FORMAT,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::Less),
+                stencil: wgpu::StencilState::default(),
+                bias: wgpu::DepthBiasState::default(),
+            }),
             multisample: wgpu::MultisampleState::default(),
             multiview_mask: None,
             cache: None,
